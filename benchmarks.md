@@ -19,6 +19,13 @@
 | Q6: `LEFT JOIN LATERAL` latest screening (Tenant #1) | Nested Loop (Seq Scan × 100) | 0.17 | **329.35** | **Huge indexing target for Day 14!** No `(vendor_id, started_at DESC)` index yet -> 100 full scans of 50k rows |
 | Q7: Multi-provider unresolved `severity >= 4` | Hash Semi Join | 1.83 | **17.85** | 278 escalated vendors flagged across both `dow_jones` & `sayari` |
 
+## 1C. Day 4 Analytical Aggregation Baselines (127,020 Rows)
+| Query (`sql/04_aggregations.sql`) | Top Plan Node | Execution (ms) | Observation |
+|---|---|---:|---|
+| Q1: Per-tenant `COUNT(*) FILTER (WHERE ...)` | Aggregate (Hash Join) | **19.15** | Single-pass health dashboard over 50k screenings across all 20 tenants |
+| Q3: `GROUP BY ROLLUP(region, risk_tier)` | MixedAggregate / Sort | **65.20** | 21 rows (16 detail + 4 region subtotals + 1 grand total) with `GROUPING()` labels |
+| Q4: `GROUPING SETS ((provider, severity), (country_code), ())` | Aggregate (Hash Join) | **30.38** | 3 independent analytical slices over 25k findings in ONE scan (no `UNION ALL`) |
+
 ## 2. Query Optimization Benchmarks (Days 13–15, 500k Rows)
 | Query | Baseline Scan | Baseline (ms) | Baseline Buffers | Index Added | Optimized Scan | Optimized (ms) | Speedup |
 |---|---|---:|---:|---|---|---:|---:|
