@@ -1,0 +1,35 @@
+# PostgreSQL Query & Load Benchmarks Log
+
+> Fill this table in as you execute Days 2, 13, 14, 15, 17, and 18. Real numbers from your own `EXPLAIN (ANALYZE, BUFFERS)` runs become strong resume & interview talking points!
+
+## 1. Table Sizes (Day 2 & Day 13)
+| Table | Row Count (Day 2) | 8 KB Pages (Day 2) | Heap / Indexes / Total (Day 2) | Row Count (Day 13) | Table + Index Size |
+|---|---:|---:|---|---:|---:|
+| `tenants` | 20 | 1 | 8 kB / 32 kB / **48 kB** | 20 | — |
+| `vendors` | 2,000 | 44 | 352 kB / 232 kB / **592 kB** | 20,000 | — |
+| `screenings` | 50,000 | 1,680 | 13 MB / 1.1 MB / **14 MB** | 500,000 | — |
+| `screening_findings` | 25,000 | 280 | 2.2 MB / 568 kB / **2.8 MB** | 250,000 | — |
+| `audit_logs` | 50,000 | 1,176 | 9.4 MB / 1.1 MB / **10 MB** | 500,000 | — |
+| **Total** | **127,020** | **3,181** | **~27.4 MB** *(seeded in 4.48s via `COPY` — 28,345 rows/sec)* | **1,270,020** | — |
+
+## 2. Query Optimization Benchmarks (Days 13–15, 500k Rows)
+| Query | Baseline Scan | Baseline (ms) | Baseline Buffers | Index Added | Optimized Scan | Optimized (ms) | Speedup |
+|---|---|---:|---:|---|---|---:|---:|
+| Q1: Tenant latest 25 screenings | Seq Scan | _fill_ | _fill_ | Composite + INCLUDE | Index-Only Scan | _fill_ | _fill_x |
+| Q2: High-risk / failed alerts (30d) | Seq Scan | _fill_ | _fill_ | Partial Composite | Index Scan | _fill_ | _fill_x |
+| Q3: Vendor history + findings | Seq Scan | _fill_ | _fill_ | FK Composite | Index Scan | _fill_ | _fill_x |
+| Q4: JSONB `pep_match: true` | Seq Scan | _fill_ | _fill_ | GIN (`jsonb_path_ops`) | Bitmap Index Scan | _fill_ | _fill_x |
+| Q5: Vendor name search | Seq Scan (`ILIKE`) | _fill_ | _fill_ | GIN (`tsvector`) | Bitmap Index Scan | _fill_ | _fill_x |
+
+## 3. Bulk Load Benchmark (Day 17, 100k Rows)
+| Method | Rows | Elapsed (s) | Throughput (rows/sec) |
+|---|---:|---:|---:|
+| Single-row `INSERT` (auto-commit) | 2,000 (extrapolated) | _fill_ | _fill_ |
+| Batched `executemany` (1 tx) | 100,000 | _fill_ | _fill_ |
+| PostgreSQL `COPY FROM STDIN` | 100,000 | _fill_ | _fill_ |
+
+## 4. Partition Pruning Benchmark (Day 18, 500k `audit_logs`)
+| Table | Query | Partitions Scanned | Execution Time (ms) | Buffers Read/Hit |
+|---|---|---|---:|---:|
+| Unpartitioned `audit_logs` | Single month (`2026-06`) | 1 (full table) | _fill_ | _fill_ |
+| Partitioned `audit_logs_part` | Single month (`2026-06`) | 1 of 12 | _fill_ | _fill_ |

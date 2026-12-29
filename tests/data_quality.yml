@@ -1,0 +1,104 @@
+# Pattern #4: Declarative Data-Quality Rules (dbt-style YAML!)
+#
+# Instead of writing repetitive SQL queries to inspect your tables, you declare
+# what MUST be true about every table & column here in clean YAML.
+# `test_data_quality_yaml.py` automatically turns every rule below into a live pytest test!
+#
+# Supported rules:
+#   - min_rows: <int>                             (table must have at least N rows)
+#   - not_null: true                              (0 NULL values allowed in column)
+#   - unique: true                                (0 duplicate values allowed in column)
+#   - accepted_values: [val1, val2, ...]          (every non-null value must be in this list)
+#   - range: { min: X, max: Y }                   (every non-null numeric value must be in [min, max])
+#   - relationships: { to: table, field: col }    (every non-null FK must exist in parent table)
+
+tables:
+  tenants:
+    min_rows: 10
+    columns:
+      id:
+        not_null: true
+        unique: true
+      name:
+        not_null: true
+        unique: true
+      plan_tier:
+        not_null: true
+        accepted_values: [starter, growth, enterprise]
+      region:
+        not_null: true
+        accepted_values: [EU, IN, US, UK]
+
+  vendors:
+    min_rows: 100
+    columns:
+      id:
+        not_null: true
+        unique: true
+      tenant_id:
+        not_null: true
+        relationships: { to: tenants, field: id }
+      parent_vendor_id:
+        relationships: { to: vendors, field: id }
+      risk_tier:
+        not_null: true
+        accepted_values: [low, medium, high, critical]
+      status:
+        not_null: true
+        accepted_values: [pending, active, suspended, offboarded]
+
+  screenings:
+    min_rows: 400
+    columns:
+      id:
+        not_null: true
+        unique: true
+      tenant_id:
+        not_null: true
+        relationships: { to: tenants, field: id }
+      vendor_id:
+        not_null: true
+        relationships: { to: vendors, field: id }
+      provider:
+        not_null: true
+        accepted_values: [dow_jones, dnb, sayari, clearbit]
+      status:
+        not_null: true
+        accepted_values: [queued, running, completed, failed]
+      risk_score:
+        range: { min: 0, max: 100 }
+
+  screening_findings:
+    min_rows: 240
+    columns:
+      id:
+        not_null: true
+        unique: true
+      screening_id:
+        not_null: true
+        relationships: { to: screenings, field: id }
+      tenant_id:
+        not_null: true
+        relationships: { to: tenants, field: id }
+      category:
+        not_null: true
+        accepted_values: [sanctions, pep, adverse_media, financial_distress, cyber_risk]
+      severity:
+        not_null: true
+        range: { min: 1, max: 5 }
+      confidence:
+        not_null: true
+        range: { min: 0, max: 1 }
+
+  audit_logs:
+    min_rows: 250
+    columns:
+      id:
+        not_null: true
+        unique: true
+      tenant_id:
+        not_null: true
+        relationships: { to: tenants, field: id }
+      entity_type:
+        not_null: true
+        accepted_values: [vendor, screening, finding, webhook, user]
