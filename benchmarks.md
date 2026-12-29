@@ -12,6 +12,13 @@
 | `audit_logs` | 50,000 | 1,176 | 9.4 MB / 1.1 MB / **10 MB** | 500,000 | — |
 | **Total** | **127,020** | **3,181** | **~27.4 MB** *(seeded in 4.48s via `COPY` — 28,345 rows/sec)* | **1,270,020** | — |
 
+## 1B. Day 3 JOIN Baselines (Unindexed, 127,020 Rows)
+| Query (`sql/03_joins.sql`) | Top Plan Node | Planning (ms) | Execution (ms) | Observation |
+|---|---|---:|---:|---|
+| Q3: Anti-join (`NOT EXISTS` `dow_jones`) | Hash Anti Join | 2.58 | **8.88** | Fast single hash pass over `screenings` (3 active unscreened vendors) |
+| Q6: `LEFT JOIN LATERAL` latest screening (Tenant #1) | Nested Loop (Seq Scan × 100) | 0.17 | **329.35** | **Huge indexing target for Day 14!** No `(vendor_id, started_at DESC)` index yet -> 100 full scans of 50k rows |
+| Q7: Multi-provider unresolved `severity >= 4` | Hash Semi Join | 1.83 | **17.85** | 278 escalated vendors flagged across both `dow_jones` & `sayari` |
+
 ## 2. Query Optimization Benchmarks (Days 13–15, 500k Rows)
 | Query | Baseline Scan | Baseline (ms) | Baseline Buffers | Index Added | Optimized Scan | Optimized (ms) | Speedup |
 |---|---|---:|---:|---|---|---:|---:|
