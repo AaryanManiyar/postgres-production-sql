@@ -26,6 +26,15 @@
 | Q3: `GROUP BY ROLLUP(region, risk_tier)` | MixedAggregate / Sort | **65.20** | 21 rows (16 detail + 4 region subtotals + 1 grand total) with `GROUPING()` labels |
 | Q4: `GROUPING SETS ((provider, severity), (country_code), ())` | Aggregate (Hash Join) | **30.38** | 3 independent analytical slices over 25k findings in ONE scan (no `UNION ALL`) |
 
+## 1D. Day 5–6 SLA Turnaround, Time-Series & Week 1 Consolidation (127,020 Rows)
+| File / Query | Key Metric Verified | Result |
+|---|---|---|
+| `sql/05_sla_dates.sql` Q1 (SLA Buckets) | All 50,000 screenings partitioned | `<1h`: 7,088 (14.18%) • `1-24h`: 22,942 (45.88%) • `>24h`: 15,979 (31.96%) • Incomplete: 3,991 (7.98%) |
+| `sql/05_sla_dates.sql` Q2 (`NULLIF`) | 0-row provider safety | `'lexisnexis'` (0 runs) safely returns `0.00%` (zero division-by-zero) |
+| `sql/05_sla_dates.sql` Q3 (`generate_series`) | 27-month spine (`2024-12`..`2027-02`) | Zero-activity months `2027-01` & `2027-02` preserved as `0`; total = 50,000 |
+| `sql/05_sla_dates.sql` Q5 (Business Days) | Sat/Sun excluded (`ISODOW < 6`) | Avg `0.84` calendar days vs `0.61` business days across ~40k completed runs |
+| `sql/06_week1_antipatterns.sql` + `notes/week1_drills.md` | Week 1 test suite + 8 DataLemur solutions | **84/84 pytest checks passing in 1.11s** |
+
 ## 2. Query Optimization Benchmarks (Days 13–15, 500k Rows)
 | Query | Baseline Scan | Baseline (ms) | Baseline Buffers | Index Added | Optimized Scan | Optimized (ms) | Speedup |
 |---|---|---:|---:|---|---|---:|---:|
